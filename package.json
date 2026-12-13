@@ -17,13 +17,13 @@
   "author": "Flemming Nørnberg Larsen",
   "license": "MIT",
   "devDependencies": {
-    "@mdit/plugin-katex": "^0.24.1",
-    "katex": "^0.16.25",
+    "@mdit/plugin-katex": "^1.2.1",
+    "katex": "^0.19.1",
     "vitepress": "^1.2.3",
     "vitepress-plugin-mermaid": "^2.0.17"
   },
   "type": "module",
   "dependencies": {
-    "markdown-it": "^14.1.1"
+    "markdown-it": "^15.0.3"
   }
 }
