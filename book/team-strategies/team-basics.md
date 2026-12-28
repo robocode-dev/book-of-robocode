@@ -13,6 +13,7 @@ tags:
 difficulty: "intermediate"
 source:
   - "RoboWiki - Teams (classic Robocode) https://robowiki.net/wiki/Teams"
+  - "Classic Robocode version history, version 0.99 https://github.com/robo-code/robocode/blob/main/versions.md"
   - "Robocode Tank Royale Docs - Team Messages https://robocode.dev/articles/team-messages.html"
 ---
 
@@ -85,6 +86,12 @@ team list becomes the **leader** and gets 100 bonus energy, 200 total, or 220 if
 team that puts real radar work into one leader and lets that leader's messages steer a pack of Droids is following
 an incentive the game itself built in.
 
+The bonus has a price. When the leader is destroyed, every teammate still alive loses 30 energy on the spot. A
+teammate with 30 or less does not die from it, Droid or not. It drops to 0 and is disabled: it cannot move or fire,
+and the next bullet that hits it finishes it off. The round goes on until only one team is left, so a pack of Droids
+can outlive its leader, but with no radar and no orders.
+Keep the leader out of the line of fire, and give each Droid something useful to do when the messages stop.
+
 Both platforms move that information with a small messaging API. Classic Robocode's `broadcastMessage(message)`
 reaches every teammate at once, using `getTeammates()` to see who is on the roster. Tank Royale's equivalent is
 `broadcastTeamMessage(message)`, and it also offers `sendTeamMessage(teammateId, message)` for reaching one
@@ -108,7 +115,8 @@ top of a team that already avoids shooting itself.
 | Broadcast to all | `broadcastMessage(message)` | `broadcastTeamMessage(message)` |
 | Message one teammate | `sendMessage(name, message)` | `sendTeamMessage(teammateId, message)` |
 | Droid trade-off | no radar, +20 energy | no radar, more energy |
-| Leader energy bonus | +100 energy (200 total, 220 for a Droid leader) | not documented |
+| Leader energy bonus | +100 energy (200 total, 220 for a Droid leader) | none |
+| When the leader dies | each living teammate loses 30 energy | no effect |
 
 Classic Robocode limits each message to 32,768 bytes after Java serialization. Tank Royale has per-turn limits as
 well: 64 packets, up to 128 payloads when batches are counted, 49,152 UTF-8 bytes per packet, and 262,144 UTF-8 bytes
