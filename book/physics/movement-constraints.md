@@ -139,15 +139,20 @@ By default, turning the body also rotates the gun and radar, and turning the gun
 methods in the classic API control whether those automatic rotations are applied. For a full conceptual explanation and
 examples, see `Bot Anatomy`.
 
-From a physics perspective, each requested turn is clamped independently: the gun to the range −20° to +20° and the
-radar to −45° to +45°. Chained body, gun, and radar rotations are then added according to the selected `setAdjust*`
-settings.
+From a physics perspective, a part is always carried by the part below it. An independent part turns back to cancel
+that, and the turning back is part of its own limit. The gun's own turn is clamped to the range −20° to +20° and the
+radar's to −45° to +45°, with any turning back included. If the body turns 10° one way, an independent gun can swing 30°
+the same way, but only 10° the other way.
 
 ### Tank Royale
 
 Tank Royale uses separate headings for the body, gun, and radar. Angular turn limits are exposed as named constants in
-the Bot API. You typically send separate turn commands per turn, and the game engine clamps each heading change to its
-maximum. Prefer the named constants and API properties over hard-coded degree values in bot code.
+the Bot API. You typically send separate turn commands per turn, and the game engine clamps what each part turns by
+itself, including the turning back of an independent part. Prefer the named constants and API properties over hard-coded
+degree values in bot code.
+
+The two platforms disagree on when the radar turns back. See
+[Physics Differences](../tank-royale/physics-differences.md#the-radar-that-turns-the-wrong-way).
 
 ![Max turn rates for each bot part](../images/bot-max-rotations.svg)<br>
 *Max turn rates for each bot part.*

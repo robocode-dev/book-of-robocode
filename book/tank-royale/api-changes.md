@@ -82,8 +82,40 @@ actually happened. Tank Royale renames it to `BulletHitWallEvent`, describing th
 | `BulletMissedEvent`      | `BulletHitWallEvent`      |
 | `onBulletMissed(event)`  | `onBulletHitWall(event)`  |
 
-`HitByBulletEvent`, `HitWallEvent`, `BulletHitBulletEvent`, and `onWin` keep the same shape and meaning on both
-platforms, only the renamed classes above changed.
+`HitByBulletEvent`, `HitWallEvent`, and `BulletHitBulletEvent` keep the same name and meaning on both platforms. `onWin`
+becomes `onWonRound`, with a `WonRoundEvent`.
+
+## No time for a victory dance
+
+In classic Robocode, the bots still alive after a round get about 120 extra turns before the next round starts. That is
+4 seconds at 30 turns per second, enough to spin the gun and show off. Tank Royale ends the round in the turn it is
+decided. `onWonRound` is still called, but the round is over and no turn is left for the orders given there. Use it for
+saving data or counting wins, and leave the dance at home.
+
+## One priority for all custom events
+
+Both platforms have custom events, and both handle events by priority. In classic Robocode, every `Condition` carries
+its own priority. In Tank Royale, all custom events share one. It starts out higher than the priority of a scan, so
+custom events are handled first.
+
+A classic bot that runs its whole brain in a low-priority custom event relies on the scan being handled first. After a
+port, the custom event comes before the scan, and the bot acts on old data. The simplest cure is to move the work to the
+loop in `run()`, after the call to `go()`. Changing the shared priority also works, but it moves every custom event of
+the bot.
+
+## Rounds and turns are counted from 1
+
+Classic Robocode counts rounds and turns from 0. Tank Royale counts both from 1:
+
+| Classic Robocode                  | Tank Royale                             |
+|-----------------------------------|-----------------------------------------|
+| `getRoundNum()`, first round is 0 | `getRoundNumber()`, first round is 1    |
+| `getTime()`, first turn is 0      | `getTurnNumber()`, first turn is 1      |
+| `getNumRounds()`                  | `getNumberOfRounds()`, the same number  |
+
+In a battle of 35 rounds, the last round is 34 in classic Robocode and 35 in Tank Royale. Look for these numbers when
+porting a bot. A bot that loads its saved data when `getRoundNum() == 0` never loads it in Tank Royale if only the name
+is changed, and a bot that saves its data when `getRoundNum() == getNumRounds() - 1` saves it one round too early.
 
 ## Independent turning: "robot turn" becomes "body turn"
 
@@ -102,6 +134,10 @@ for. Tank Royale renames it after the "body", matching its own vocabulary for th
 
 The last pair, radar independent of the gun, keeps its name on both platforms since "gun" was never ambiguous. Set
 `adjust` to `true` to decouple that part from the turn it would otherwise inherit.
+
+In classic Robocode, `setAdjustRadarForGunTurn()` also decides the radar's setting for the body, unless the bot sets
+that one itself. Tank Royale never does this, so a ported bot should set all three.
+[Physics Differences](./physics-differences.md#the-radar-that-turns-the-wrong-way) shows what each combination does.
 
 ## Graphical debugging moves out of an event
 

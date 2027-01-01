@@ -1,11 +1,13 @@
 ---
 title: "Physics Differences"
 category: "Robocode Tank Royale Differences"
-summary: "Learn which physics rules both platforms share, and how to convert headings, turns, and hitboxes."
+summary: "Learn which physics rules both platforms share, how to convert headings and turns, and where radar turning,
+  hitboxes, and quiet rounds differ."
 tags: ["physics-differences", "tank-royale", "advanced", "robocode", "angles", "hitbox"]
 difficulty: "advanced"
 source:
   - "RoboWiki - Robocode/Game Physics (classic Robocode) https://robowiki.net/wiki/Robocode/Game_Physics"
+  - "Robocode API - Robot (classic Robocode) https://robocode.sourceforge.io/docs/robocode/robocode/Robot.html"
   - "Robocode Tank Royale Docs - Physics https://robocode.dev/articles/physics.html"
   - "Robocode Tank Royale Docs - Coordinates and Angles https://robocode.dev/articles/coordinates-and-angles.html"
   - "Robocode Tank Royale Docs - Tank Royale https://robocode.dev/articles/tank-royale.html"
@@ -38,7 +40,7 @@ out as identical on both platforms:
 | Bullet damage            | $4p$, plus $2(p - 1)$ when $p > 1$                 |
 | Energy returned on a hit | $3p$                                               |
 | [Gun heat](/appendices/glossary#gun-heat) per shot | $1 + p / 5$                                        |
-| Bot vs bot collision     | 0.6 damage to each bot                             |
+| Bot vs bot collision     | 0.6 damage to each bot, for each bot that rams     |
 | Wall damage              | $\lvert v \rvert / 2 - 1$, never below 0           |
 
 Here $v$ is the bot's speed and $p$ is the firepower. Guns start hot at the beginning of every round on both
@@ -88,6 +90,31 @@ the internal math in a single convention.
 > Classic Robocode also offers radian methods such as `getHeadingRadians()`. Tank Royale works in degrees only, so
 > convert explicitly before calling `sin()` or `cos()`.
 
+## The radar that turns the wrong way
+
+A bot drives in a curve with its gun and radar set independent of the body. The gun holds perfectly still. In
+classic Robocode, the radar drifts away from it anyway, one body turn at a time.
+
+Both platforms move the parts the same way. The body carries the gun, and the gun carries the radar. A part set to be
+independent is still carried, so it spends some of its own turn rate on turning back. With the body turning 10° to the
+left, an independent gun can swing 30° to the left, but only 10° to the right.
+
+The platforms disagree in two cases:
+
+| Settings                                         | Classic Robocode             | Tank Royale               |
+|--------------------------------------------------|------------------------------|---------------------------|
+| Gun and radar independent of the body only       | Body turn canceled twice     | Body turn canceled once   |
+| Radar independent of the gun, body setting unset | Also independent of the body | Still turns with the body |
+
+In the first row, the gun has already canceled the body's turn, and the radar rides on the gun. Classic Robocode cancels
+the turn once more. If the body turns 10° to the left, the radar ends up 10° to the right. Tank Royale leaves it where
+the gun points.
+
+The second row comes from the classic method `setAdjustRadarForGunTurn()`. It also sets the value for
+`setAdjustRadarForRobotTurn()` until the bot has called that one itself. Tank Royale keeps the two settings apart.
+
+A bot that sets all three to `true` turns alike on both platforms, so that is the safest starting point for a port.
+
 ## Hitboxes: square versus circle
 
 Bullets hit a different shape on each platform.
@@ -105,6 +132,27 @@ The square reaches about 25 units from the center along its diagonals, and the c
 clips a classic bot's corner can miss the same bot in Tank Royale. This matters most for precise targeting and
 [bullet shadows](../movement/advanced-evasion/gun-heat-waves-bullet-shadows.md), where a bot computes exactly which
 angles a bullet covers.
+
+## When nobody hits anybody
+
+Two bots circle each other, firing and missing. Who runs out of patience first? Both platforms do, after more than 450
+turns without action, but they count different things as action.
+
+| Question                    | Classic Robocode                               | Tank Royale                     |
+|-----------------------------|------------------------------------------------|---------------------------------|
+| What restarts the count?    | The bots have lost 10 energy in total          | A bullet hits a bot             |
+| Do missed shots count?      | Yes, they cost energy                          | No                              |
+| Does hitting a wall count?  | No                                             | No                              |
+| What does each turn cost?   | 0.1 energy for every bot                       | 1 energy for every bot          |
+| When all bots are empty?    | They wait, and the penalty then destroys them  | Ends when no bullet is flying   |
+
+The gap matters most to a bot that wins by waiting. In classic Robocode, an opponent that keeps firing keeps the clock
+from running out. In Tank Royale the same opponent can miss all day, and after 450 turns both bots lose energy ten
+times faster than in classic Robocode. The bot with more energy left still wins that race, so keep a lead before
+settling down to dodge.
+
+Energy-drop detectors need care too. Every bot loses the same amount in the same turn, and on Tank Royale that amount
+looks exactly like a shot of power 1. A Tank Royale bot can read the limit with `getMaxInactivityTurns()`.
 
 ## One more difference: the turn itself
 
@@ -124,6 +172,7 @@ API Changes, covers the method names and events that did move.
 ## Further Reading
 
 - [Robocode/Game Physics](https://robowiki.net/wiki/Robocode/Game_Physics) - RoboWiki (classic Robocode)
+- [Robot](https://robocode.sourceforge.io/docs/robocode/robocode/Robot.html) - classic Robocode API
 - [Physics](https://robocode.dev/articles/physics.html) - Tank Royale documentation
 - [Coordinates and Angles](https://robocode.dev/articles/coordinates-and-angles.html) - Tank Royale documentation
 - [Tank Royale](https://robocode.dev/articles/tank-royale.html) - Tank Royale documentation

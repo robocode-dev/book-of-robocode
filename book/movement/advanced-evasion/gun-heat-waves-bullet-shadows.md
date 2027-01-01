@@ -103,7 +103,7 @@ Use these patterns to classify energy drops:
 | 💥 **Ram collision** | often 0.6 | Confirm with a collision event; a power-0.6 shot is also possible |
 | 🎯 **Hit by bullet** | 0.4 – 16.0 | Damage = 4p + 2(p-1) if p>1 |
 | 🧱 **Wall collision** | 0 – ~3.5 | = max(0, abs(velocity) × 0.5 - 1) |
-| ☠️ **Inactivity penalty** | 0.1/turn | Rare; only if bot is idle |
+| ☠️ **Inactivity penalty** | 0.1/turn (classic), 1/turn (Tank Royale) | Rare; hits every bot in the same turn |
 
 ### Validating with Gun Heat
 

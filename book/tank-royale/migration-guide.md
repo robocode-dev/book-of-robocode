@@ -9,6 +9,7 @@ source:
   - "RoboWiki - Robocode/RobocodeAPI (classic Robocode) https://robowiki.net/wiki/Robocode/RobocodeAPI"
   - "Robocode Tank Royale Docs - Bot API https://robocode.dev/articles/bot-api.html"
   - "Robocode Tank Royale Docs - Physics https://robocode.dev/articles/physics.html"
+  - "Robocode Tank Royale Docs - Performance Optimization https://robocode.dev/articles/performance-optimization.html"
   - "Tank Royale Rumble - https://robocode.dev/rumble"
 ---
 
@@ -42,7 +43,44 @@ that safely, so its clients expose a running flag instead, `isRunning()` in Java
 Change the loop condition immediately after the base class compiles, or the bot never terminates cleanly between
 rounds during testing.
 
-## 3. Convert every heading and turn
+## 3. Stop the threads you start
+
+Skip this step if the bot starts no threads. If it does, the cleaning up is now its own job. Classic Robocode interrupts
+all threads of a bot when a round ends. Tank Royale only stops the one that calls `run()`.
+
+Nothing looks wrong at first. But the same process, and the same bot object, plays round after round and often battle
+after battle. A bot that forgets one thread per round drags 35 of them along after a 35-round battle, and then it can
+start to skip turns.
+
+Checking `isRunning()` alone is not enough, because it is `true` again as soon as the next round starts. A thread that
+slept through the break would carry on beside its replacement. So each thread also checks that it is still the newest
+one:
+
+```java
+// Tank Royale
+private volatile Thread worker;
+
+public void run() {
+    worker = new Thread(this::learn);
+    worker.setDaemon(true);
+    worker.start();
+
+    while (isRunning()) {
+        go();
+    }
+}
+
+private void learn() {
+    while (isRunning() && Thread.currentThread() == worker) {
+        // Do a small piece of work
+    }
+}
+```
+
+The daemon setting keeps a forgotten thread from holding the process open when the bot ends. C# and Python versions are
+in the Tank Royale guide linked below.
+
+## 4. Convert every heading and turn
 
 This is the step most bugs hide in, because a heading-sign error still compiles and still moves the bot, just in the
 wrong direction. Search the bot for every angle computation: bearing to target, escape angles, movement headings, and
@@ -53,7 +91,7 @@ A fast way to catch a leftover sign bug: run the ported bot against a stationary
 face the enemy or away from it. A movement or targeting bot that suddenly can't hit a still target almost always has
 one unconverted angle left.
 
-## 4. Re-check hitbox-dependent math
+## 5. Re-check hitbox-dependent math
 
 Classic Robocode's 36×36 axis-aligned square and Tank Royale's 18-unit-radius circle agree closely head-on but differ
 at the corners. A bot that computes exact bullet shadows or [GuessFactor](/appendices/glossary#guessfactor) bins
@@ -61,14 +99,14 @@ against the classic square's corners will
 be slightly off in Tank Royale. Widen any hardcoded hit-tolerance margin rather than trying to model the exact
 geometry twice.
 
-## 5. Rebuild team messages on the new limits
+## 6. Rebuild team messages on the new limits
 
 A ported `TeamRobot` that broadcasts freely can exceed Tank Royale's per-turn packet limits, where classic Robocode
 only capped message size. Batch or throttle any message loop that fires every turn, and read
 [Team Communication & Coordination](../team-strategies/communication-coordination.md) for the exact numbers before
 assuming the old protocol still fits.
 
-## 6. Test in isolation, then in a real battle
+## 7. Test in isolation, then in a real battle
 
 Before running full battles, fire the ported bot at a wall-hugging or stationary opponent and confirm three things in
 order: the bot moves the direction it intends to, the gun tracks the right target, and it doesn't crash on the first
@@ -92,6 +130,8 @@ rankings](https://robocode-dev.github.io/rumble-data/) measure those battles sep
 - [Robocode/RobocodeAPI](https://robowiki.net/wiki/Robocode/RobocodeAPI) - RoboWiki (classic Robocode)
 - [Bot API](https://robocode.dev/articles/bot-api.html) - Tank Royale documentation
 - [Physics](https://robocode.dev/articles/physics.html) - Tank Royale documentation
+- [Background Threads](https://robocode.dev/articles/performance-optimization.html#background-threads) - Tank Royale
+  documentation
 - [API Changes](./api-changes.md) - class, method, and event renames
 - [Physics Differences](./physics-differences.md) - angle, turn-sign, and hitbox differences
 - [Team Communication & Coordination](../team-strategies/communication-coordination.md) - message limits

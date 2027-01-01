@@ -78,10 +78,46 @@ Four limits apply to this:
 - **Writing.** `FileWriter` and `FileOutputStream` are refused when the bot runs. A bot must use the two Robocode
   classes.
 
-## Threads and time
+## Threads of your own
 
-A bot may start threads of its own. They end when the round ends. On Java 23 and older, Robocode refuses more than 5
-threads per bot.
+A bot may start up to 5 threads besides the one that calls `run()`. A bot that goes over the limit breaks a security
+rule.
+
+Starting a thread is the easy half. The bot must also end it when the round ends. Robocode asks politely first: it
+interrupts every thread of the bot and waits a moment. Java cannot force a thread to stop, so one that ignores the
+interrupt keeps running and keeps stealing time from the battles that follow. Robocode then prints
+`This robot has been stopped.  No score will be generated.` in the bot's console. An otherwise perfect round is lost.
+
+So let the loop of the thread look for the interrupt, and look often:
+
+```java
+// Classic Robocode
+public void run() {
+    Thread worker = new Thread(this::learn);
+    worker.start();
+
+    while (true) {
+        execute();
+    }
+}
+
+private void learn() {
+    while (!Thread.currentThread().isInterrupted()) {
+        // Do a small piece of work
+    }
+}
+```
+
+Calls that wait, such as `Thread.sleep()`, throw an `InterruptedException` and clear the interrupt again. Return from
+the method when that happens. Swallowing the exception makes the thread deaf to the one signal it gets.
+
+Only the thread that calls `run()` may order the bot around. A worker that calls `fire()` or `ahead()` gets an
+exception, so let it compute an answer and leave it in a field for `run()` to use.
+
+Robocode creates a new bot object for every round, so each round starts a new thread. In Tank Royale the same object
+lives on, and [the clean-up looks different](../tank-royale/migration-guide.md#_3-stop-the-threads-you-start).
+
+## Processing time
 
 Every bot gets a fixed amount of processing time per turn. Robocode measures it when it starts and prints the
 result as "Each robot will be allowed a maximum of N nanoseconds per turn on this system". A bot that is too slow
